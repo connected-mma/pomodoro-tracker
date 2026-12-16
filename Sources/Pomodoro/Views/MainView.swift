@@ -65,6 +65,8 @@ struct TimerView: View {
 
     var body: some View {
         VStack(spacing: 20) {
+            GoalHeader()
+
             Text(engine.phase.label)
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(color)
@@ -81,6 +83,13 @@ struct TimerView: View {
                     .monospacedDigit()
             }
             .frame(width: 250, height: 250)
+
+            if let completion = engine.lastCompletion {
+                Text(completion.text)
+                    .font(.headline)
+                    .foregroundStyle(completion.reachedGoalNow ? Color.orange : Color.primary)
+                    .transition(.opacity)
+            }
 
             HStack(spacing: 8) {
                 ForEach(0..<settings.sessionsUntilLongBreak, id: \.self) { i in
@@ -127,6 +136,48 @@ struct TimerView: View {
                 Button("Skip") { engine.skip() }
             }
             .controlSize(.large)
+        }
+    }
+}
+
+/// Streak and daily goal. Observes only the store, so it doesn't redraw on every timer tick.
+struct GoalHeader: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var settings: Settings
+
+    var body: some View {
+        let stats = Stats(sessions: store.sessions)
+        let goal = DailyGoal(completed: stats.todayCount, target: settings.dailyGoal)
+        HStack {
+            Text(StreakSummary.text(streak: stats.streak, completedToday: goal.completed))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer()
+            if goal.isEnabled {
+                HStack(spacing: 6) {
+                    Text(goal.isReached ? "Goal reached" : "\(goal.remaining) to go")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    ZStack {
+                        Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 4)
+                        Circle()
+                            .trim(from: 0, to: goal.fraction)
+                            .stroke(goal.isReached ? Color.orange : Color.red,
+                                    style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.easeOut(duration: 0.4), value: goal.fraction)
+                        if goal.isReached {
+                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.orange)
+                        } else {
+                            Text(goal.label).font(.system(size: 9, weight: .semibold)).monospacedDigit()
+                        }
+                    }
+                    .frame(width: 34, height: 34)
+                }
+                .help("Daily goal: \(goal.completed) of \(goal.target) focus sessions")
+            } else {
+                Text("\(goal.completed) today").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

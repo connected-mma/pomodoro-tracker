@@ -3,6 +3,7 @@ import Charts
 
 struct StatsView: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject var settings: Settings
 
     var body: some View {
         let stats = Stats(sessions: store.sessions)
@@ -25,6 +26,11 @@ struct StatsView: View {
                     }
                 }
                 .frame(height: 110)
+
+                if settings.dailyGoal > 0 {
+                    Text("Daily goal (\(settings.dailyGoal) sessions) hit on \(stats.daysGoalReached(target: settings.dailyGoal)) of the last 7 days")
+                        .font(.callout)
+                }
 
                 Text("This week by task").font(.subheadline).foregroundStyle(.secondary)
                 if stats.perTask.isEmpty {

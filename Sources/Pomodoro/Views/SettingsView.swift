@@ -14,6 +14,8 @@ struct SettingsView: View {
             Stepper("Long break: \(settings.longBreakMinutes) min", value: $settings.longBreakMinutes, in: 1...120)
             Stepper("Long break after \(settings.sessionsUntilLongBreak) sessions",
                     value: $settings.sessionsUntilLongBreak, in: 2...10)
+            Stepper(settings.dailyGoal == 0 ? "Daily goal: off" : "Daily goal: \(settings.dailyGoal) sessions",
+                    value: $settings.dailyGoal, in: 0...20)
             Divider()
             Toggle("Auto-start next phase", isOn: $settings.autoStartNext)
             Toggle("Play sound", isOn: $settings.soundEnabled)

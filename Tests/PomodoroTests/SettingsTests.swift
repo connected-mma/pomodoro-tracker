@@ -88,6 +88,35 @@ struct SettingsTests {
     }
 }
 
+@Suite("Daily goal setting")
+struct DailyGoalSettingTests {
+    @Test func defaultsToFour() {
+        let (s, _, _) = makeSettings()
+        #expect(s.dailyGoal == 4)
+    }
+
+    @Test func persistsChanges() {
+        let (s, defaults, _) = makeSettings()
+        s.dailyGoal = 7
+        #expect(Settings(defaults: defaults).dailyGoal == 7)
+    }
+
+    @Test func zeroMeansOffAndIsRemembered() {
+        let (s, defaults, _) = makeSettings()
+        s.dailyGoal = 0
+        #expect(Settings(defaults: defaults).dailyGoal == 0)
+    }
+
+    @Test func outOfRangeStoredValuesAreClamped() {
+        let name = "pomodoro.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.set(99, forKey: "dailyGoal")
+        #expect(Settings(defaults: defaults).dailyGoal == 20)
+        defaults.set(-3, forKey: "dailyGoal")
+        #expect(Settings(defaults: defaults).dailyGoal == 0)
+    }
+}
+
 @Suite("Presets")
 struct PresetTests {
     @Test func builtInPresets() {
