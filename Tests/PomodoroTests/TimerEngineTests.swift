@@ -285,26 +285,64 @@ struct TimerEngineResetSkipTests {
         #expect(h.engine.phase == .work)
     }
 
-    @Test func resetAfterPartialWorkRecordsAnIncompleteSession() {
+    @Test func resetAfterPartialWorkRecordsNothing() {
         let h = Harness()
         h.engine.task = "Draft"
         h.engine.start()
         h.elapse(5 * 60)
         h.engine.reset()
-        #expect(h.store.sessions.count == 1)
-        #expect(h.store.sessions[0].completed == false)
-        #expect(h.store.sessions[0].seconds == 5 * 60)
-        #expect(h.store.sessions[0].task == "Draft")
+        #expect(h.store.sessions.isEmpty)
     }
 
-    @Test func resetWhilePausedRecordsTimeWorkedSoFar() {
+    @Test func resetWhilePausedRecordsNothing() {
         let h = Harness()
         h.engine.start()
         h.elapse(3 * 60)
         h.engine.pause()
         h.clock.advance(30 * 60)
         h.engine.reset()
-        #expect(h.store.sessions.first?.seconds == 3.0 * 60)
+        #expect(h.store.sessions.isEmpty)
+    }
+
+    @Test func resetDoesNotAffectStats() {
+        let h = Harness()
+        h.engine.start()
+        h.elapse(10 * 60)
+        h.engine.reset()
+        let stats = Stats(sessions: h.store.sessions, calendar: TestDates.calendar, now: TestDates.now)
+        #expect(stats.todaySeconds == 0)
+        #expect(stats.todayCount == 0)
+        #expect(stats.streak == 0)
+    }
+
+    @Test func resetDoesNotNotify() {
+        let h = Harness()
+        h.engine.start()
+        h.elapse(60)
+        h.engine.reset()
+        #expect(h.notifications.isEmpty)
+    }
+
+    @Test func resettingThenRestartingTimesTheNewSessionFromScratch() {
+        let h = Harness()
+        h.engine.start()
+        h.elapse(10 * 60)
+        h.engine.reset()
+        h.engine.start()
+        h.elapse(25 * 60)
+        #expect(h.store.sessions.count == 1)
+        #expect(h.store.sessions[0].seconds == 25 * 60)
+        #expect(h.store.sessions[0].completed)
+    }
+
+    @Test func resetKeepsPreviouslyRecordedSessions() {
+        let h = Harness()
+        h.completeWorkSession(); h.completeBreak()
+        h.engine.start()
+        h.elapse(5 * 60)
+        h.engine.reset()
+        #expect(h.store.sessions.count == 1)
+        #expect(h.store.sessions[0].completed)
     }
 
     @Test func resetBeforeStartingRecordsNothing() {

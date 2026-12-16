@@ -98,8 +98,6 @@ final class TimerEngine: ObservableObject {
     }
 
     func reset() {
-        updateRemaining()
-        recordIfNeeded(completed: false)
         isRunning = false
         endDate = nil
         phaseStart = nil
