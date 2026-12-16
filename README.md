@@ -45,6 +45,7 @@ brew uninstall --cask --zap pomodoro          # remove the app plus its settings
 
 - **"There is already an App at /Applications/Pomodoro.app":** an older copy was installed some other way. Run `brew install --cask --force connected-mma/pomodoro/pomodoro` to replace it.
 - **macOS says the app can't be verified:** this shouldn't happen with the Homebrew install, but if it does, run `xattr -dr com.apple.quarantine /Applications/Pomodoro.app` and open it again.
+- **Homebrew says the tap isn't trusted** (newer Homebrew versions ask you to trust third-party taps): run `brew trust connected-mma/pomodoro`, then try again.
 - **No 🍅 in the menu bar:** a crowded menu bar (especially next to the notch) can hide it. Quit another menu bar app, or hold ⌘ and drag icons to make room.
 - **No notifications:** System Settings → Notifications → Pomodoro.
 - **⌃⌥P doesn't respond:** another app may use the same shortcut. Turn ours off in Settings.
@@ -73,6 +74,12 @@ Releases are distributed only through the Homebrew tap, [`homebrew-pomodoro`](ht
    ```
 
    It runs the tests, builds the universal `.dmg` with `./package.sh`, creates the GitHub release (`gh release create`) with checksums, and updates the cask in the tap with the new version and checksum. `./cask.sh <version> <sha256>` prints the cask on its own.
+
+If only the cask needs fixing (for example after changing `cask.sh`), publish the corrected cask for the version that is already released, without building or releasing the app again:
+
+```
+./release.sh --cask-only
+```
 
 You need the GitHub CLI logged in (`gh auth login`) with push access to both repositories. After a release, `brew update && brew upgrade --cask pomodoro` picks it up.
 

@@ -29,7 +29,7 @@ cask "pomodoro" do
 
   url "https://github.com/connected-mma/pomodoro-tracker/releases/download/v#{version}/Pomodoro-#{version}.dmg"
   name "Pomodoro"
-  desc "Pomodoro timer and tracker with menu bar countdown, goals and stats"
+  desc "Focus timer and tracker using the Pomodoro technique, with goals and stats"
   homepage "https://github.com/connected-mma/pomodoro-tracker"
 
   livecheck do
@@ -37,15 +37,14 @@ cask "pomodoro" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :$CODENAME"
+  depends_on macos: :$CODENAME
 
   app "Pomodoro.app"
 
   # The app is signed ad hoc rather than notarized, so clear the download flag
   # and let it open without a Gatekeeper prompt.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Pomodoro.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Pomodoro.app"]
   end
 
   zap trash: [

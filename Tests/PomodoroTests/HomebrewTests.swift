@@ -71,14 +71,18 @@ struct HomebrewTests {
     @Test func caskMinimumMacOSMatchesTheApp() throws {
         let minimum = try #require(try infoPlist()["LSMinimumSystemVersion"] as? String)
         let expected = ["13": "ventura", "14": "sonoma", "15": "sequoia", "26": "tahoe"][String(minimum.split(separator: ".")[0])]
-        #expect(try cask().contains(#"depends_on macos: ">= :\#(try #require(expected))""#))
+        let text = try cask()
+        #expect(text.contains("depends_on macos: :\(try #require(expected))"))
+        #expect(!text.contains(#"">= :"#), "uses the deprecated string comparison format")
     }
 
     @Test func caskClearsTheQuarantineFlagSoItOpensWithoutAPrompt() throws {
         let text = try cask()
-        #expect(text.contains("postflight"))
+        #expect(text.contains("postflight_steps do"))
+        #expect(!text.contains("\n  postflight do"), "uses the deprecated postflight block")
+        #expect(text.contains(#"run "/usr/bin/xattr""#))
         #expect(text.contains("com.apple.quarantine"))
-        #expect(text.contains(#"#{appdir}/Pomodoro.app"#))
+        #expect(text.contains("{{appdir}}/Pomodoro.app"))
     }
 
     @Test func zapRemovesTheAppsRealDataLocations() throws {
@@ -89,6 +93,14 @@ struct HomebrewTests {
         // The store really writes to Application Support/Pomodoro.
         let store = try read("Sources/Pomodoro/Store.swift")
         #expect(store.contains(#"appendingPathComponent("Pomodoro""#))
+    }
+
+    @Test func descriptionFollowsHomebrewStyle() throws {
+        let line = try #require(try cask().split(separator: "\n").first { $0.contains("  desc ") })
+        let desc = line.replacingOccurrences(of: "  desc ", with: "").trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
+        #expect(!desc.lowercased().hasPrefix("pomodoro"), "brew style rejects descriptions that start with the cask name")
+        #expect(!desc.hasSuffix("."), "brew style rejects a trailing period")
+        #expect(desc.count <= 80)
     }
 
     @Test func caskIsValidRuby() throws {
@@ -164,6 +176,28 @@ struct HomebrewTests {
         #expect(try state() == before)
     }
 
+    @Test func caskOnlyDryRunExplainsAndChangesNothing() throws {
+        let version = try #require(try infoPlist()["CFBundleShortVersionString"] as? String)
+        let result = try run("release.sh", ["--cask-only", "--dry-run"])
+        #expect(result.status == 0, "\(result.err)")
+        #expect(result.out.contains("Cask only"))
+        #expect(result.out.contains("v\(version)"))
+        #expect(!result.out.contains("gh release create"))
+    }
+
+    @Test func unknownOptionsAreRejected() throws {
+        let result = try run("release.sh", ["--bogus"])
+        #expect(result.status != 0)
+        #expect(result.err.contains("unknown option"))
+    }
+
+    @Test func caskOnlyModeReadsTheChecksumOfThePublishedRelease() throws {
+        let script = try read("release.sh")
+        #expect(script.contains("--cask-only"))
+        #expect(script.contains(".dmg.sha256"))
+        #expect(script.contains("does not exist"))
+    }
+
     @Test func releaseScriptGuardsAgainstPublishingFromTheWrongState() throws {
         let script = try read("release.sh")
         #expect(script.contains(#"= "main""#))
@@ -178,7 +212,7 @@ struct HomebrewTests {
     @Test func readmeDocumentsHomebrew() throws {
         let readme = try read("README.md")
         for expected in ["brew install --cask connected-mma/pomodoro/pomodoro", "brew upgrade --cask pomodoro",
-                         "brew uninstall --cask --zap pomodoro", "./release.sh", "./cask.sh", "homebrew-pomodoro"] {
+                         "brew uninstall --cask --zap pomodoro", "./release.sh", "--cask-only", "./cask.sh", "homebrew-pomodoro"] {
             #expect(readme.contains(expected), "README is missing: \(expected)")
         }
     }
