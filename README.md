@@ -54,5 +54,5 @@ Each phase of work happens on its own branch, ships with its own tests, and is m
 ## Notes
 
 - SwiftUI's `@State` and `MenuBarExtra` don't work reliably with the Command Line Tools toolchain / this macOS version, so the UI uses `@StateObject` and an AppKit `NSStatusItem` instead.
-- Skipping a focus session records the time you worked but does not count toward the long-break cycle.
+- Skipping a focus session records the time you worked but does not count toward the long-break cycle. Resetting discards the session: nothing is added to history or stats.
 - The global hotkey is a Carbon hotkey, so it needs no Accessibility permission. Everything that touches AppKit windows or the real keyboard is kept behind small protocols/functions so it can be unit-tested.
