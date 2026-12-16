@@ -60,7 +60,7 @@ enum WindowLayout {
     static let minWidth: CGFloat = 420
     static let minHeight: CGFloat = 600
     static let defaultWidth: CGFloat = 440
-    static let defaultHeight: CGFloat = 700
+    static let defaultHeight: CGFloat = 720
     static let contentPadding: CGFloat = 24
     static let tabBarHeight: CGFloat = 60
 
@@ -74,7 +74,7 @@ enum TimerLayout {
     static let maxRing: CGFloat = 250
     static let minRing: CGFloat = 140
     /// Height taken by everything on the Timer tab except the ring (labels, buttons, banners, spacing).
-    static let reservedHeight: CGFloat = 300
+    static let reservedHeight: CGFloat = 350
 
     /// The ring grows to 250pt when there is room and shrinks (down to 140pt) in a short window.
     static func ringSize(availableHeight: CGFloat) -> CGFloat {
@@ -190,6 +190,10 @@ struct TimerView: View {
                 .opacity(engine.hasStarted ? 1 : 0)
                 .help("Just five more minutes")
                 .keyboardShortcut("e", modifiers: .command)
+
+            if settings.showQuotes {
+                QuoteView(quote: engine.quote) { engine.refreshQuote() }
+            }
         }
     }
 }
@@ -234,5 +238,28 @@ struct GoalHeader: View {
                 Text("\(goal.completed) today").font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+struct QuoteView: View {
+    let quote: Quote
+    let onTap: () -> Void
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text("“\(quote.text)”")
+                .font(.callout.italic())
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+            if let author = quote.author {
+                Text("— \(author)").font(.caption)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: 320)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
+        .help("Click for another quote")
+        .animation(.easeInOut(duration: 0.3), value: quote)
     }
 }

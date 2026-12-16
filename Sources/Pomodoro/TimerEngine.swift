@@ -29,6 +29,7 @@ final class TimerEngine: ObservableObject {
     @Published var task = ""
     @Published private(set) var lastCompletion: CompletionMessage?
     @Published private(set) var breakSuggestion: String?
+    @Published private(set) var quote: Quote
     @Published private(set) var extraTime: TimeInterval = 0
 
     private let settings: Settings
@@ -38,6 +39,7 @@ final class TimerEngine: ObservableObject {
     private let notify: NotifyHandler
     private let playSound: PlaySoundHandler
     private let suggestBreak: BreakSuggester
+    private let nextQuote: QuoteSource
     private var lastSuggestion: String?
     private let setDockBadge: (String?) -> Void
     private var currentBadge: String?
@@ -53,6 +55,7 @@ final class TimerEngine: ObservableObject {
          notify: @escaping NotifyHandler = { Notifier.shared.notify(title: $0, body: $1, banner: $2) },
          playSound: @escaping PlaySoundHandler = { chime, volume in MainActor.assumeIsolated { SoundPlayer.play(chime, volume: volume) } },
          suggestBreak: @escaping BreakSuggester = { BreakSuggestions.suggestion(for: $0, previous: $1) },
+         quoteSource: QuoteSource? = nil,
          setDockBadge: @escaping (String?) -> Void = { label in MainActor.assumeIsolated { NSApplication.shared.dockTile.badgeLabel = label } }) {
         self.settings = settings
         self.store = store
@@ -61,6 +64,10 @@ final class TimerEngine: ObservableObject {
         self.notify = notify
         self.playSound = playSound
         self.suggestBreak = suggestBreak
+        let decks = QuoteDecks()
+        let source = quoteSource ?? { decks.next($0) }
+        self.nextQuote = source
+        self.quote = source(.focus)
         self.setDockBadge = setDockBadge
         self.task = store.recentTasks.first ?? ""
         self.remaining = TimeInterval(settings.workMinutes * 60)
@@ -98,6 +105,11 @@ final class TimerEngine: ObservableObject {
     }
 
     func toggle() { isRunning ? pause() : start() }
+
+    /// Shows a different quote for the current phase.
+    func refreshQuote() {
+        quote = nextQuote(phase == .work ? .focus : .rest)
+    }
 
     /// "Just five more minutes": lengthens the current session, whether it is running or paused.
     func extend() {
@@ -230,6 +242,7 @@ final class TimerEngine: ObservableObject {
             phase = .work
         }
         extraTime = 0
+        refreshQuote()
         if phase != .work && settings.showBreakSuggestions {
             let suggestion = suggestBreak(phase, lastSuggestion)
             lastSuggestion = suggestion

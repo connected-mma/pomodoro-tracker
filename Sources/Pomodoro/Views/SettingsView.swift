@@ -33,6 +33,7 @@ struct SettingsView: View {
                     Slider(value: $settings.chimeVolume, in: 0.1...1)
                 }
             }
+            Toggle("Show motivational quotes", isOn: $settings.showQuotes)
             Toggle("Suggest things to do on breaks", isOn: $settings.showBreakSuggestions)
             Toggle("Show notifications", isOn: $settings.notificationsEnabled)
             Toggle("Show timer in menu bar", isOn: $settings.showInMenuBar)

@@ -26,6 +26,7 @@ final class Settings: ObservableObject {
     @Published var autoStartNext: Bool { didSet { defaults.set(autoStartNext, forKey: "autoStartNext") } }
     @Published var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: "soundEnabled") } }
     @Published var notificationsEnabled: Bool { didSet { defaults.set(notificationsEnabled, forKey: "notificationsEnabled") } }
+    @Published var showQuotes: Bool { didSet { defaults.set(showQuotes, forKey: "showQuotes") } }
     @Published var chime: Chime { didSet { defaults.set(chime.rawValue, forKey: "chime") } }
     @Published var chimeVolume: Double { didSet { defaults.set(chimeVolume, forKey: "chimeVolume") } }
     @Published var showBreakSuggestions: Bool { didSet { defaults.set(showBreakSuggestions, forKey: "showBreakSuggestions") } }
@@ -61,6 +62,7 @@ final class Settings: ObservableObject {
         autoStartNext = bool("autoStartNext", false)
         soundEnabled = bool("soundEnabled", true)
         notificationsEnabled = bool("notificationsEnabled", true)
+        showQuotes = bool("showQuotes", true)
         chime = defaults.string(forKey: "chime").flatMap(Chime.init(rawValue:)) ?? .default
         chimeVolume = min(1, max(0.1, defaults.object(forKey: "chimeVolume") as? Double ?? 0.8))
         showBreakSuggestions = bool("showBreakSuggestions", true)
