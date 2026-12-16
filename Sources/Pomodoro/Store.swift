@@ -25,9 +25,22 @@ final class Store: ObservableObject {
         load()
     }
 
+    /// Keeps the list newest-first by start time, so a backdated session lands in the right place.
     func add(_ record: SessionRecord) {
-        sessions.insert(record, at: 0)
+        let index = sessions.firstIndex { $0.start <= record.start } ?? sessions.count
+        sessions.insert(record, at: index)
         save()
+    }
+
+    /// Replaces the record with the same id. Returns false if it no longer exists.
+    @discardableResult
+    func update(_ record: SessionRecord) -> Bool {
+        guard let existing = sessions.firstIndex(where: { $0.id == record.id }) else { return false }
+        sessions.remove(at: existing)
+        let index = sessions.firstIndex { $0.start <= record.start } ?? sessions.count
+        sessions.insert(record, at: index)
+        save()
+        return true
     }
 
     func delete(_ record: SessionRecord) {
@@ -73,7 +86,7 @@ struct Stats {
     var calendar = Calendar.current
     var now = Date()
 
-    private var focus: [SessionRecord] { sessions.filter { $0.seconds > 0 } }
+    var focus: [SessionRecord] { sessions.filter { $0.seconds > 0 } }
 
     func seconds(since date: Date) -> TimeInterval {
         focus.filter { $0.start >= date }.reduce(0) { $0 + $1.seconds }
