@@ -20,11 +20,5 @@ jobs:
         with:
           name: test-log
           path: .build/test.log
-      - name: Package app (universal DMG and ZIP)
+      - name: Check the release package builds
         run: ./package.sh
-      - name: Upload installers
-        uses: actions/upload-artifact@v4
-        with:
-          name: Pomodoro-installers
-          path: dist/
-          retention-days: 30
