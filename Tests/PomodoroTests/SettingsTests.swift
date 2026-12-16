@@ -69,4 +69,91 @@ struct SettingsTests {
         #expect(changes == 1)
         token.cancel()
     }
+
+    // MARK: Phase 1 settings
+
+    @Test func newShortcutSettingsDefaultToOn() {
+        let (s, _, _) = makeSettings()
+        #expect(s.hotkeyEnabled == true)
+        #expect(s.menuBarClickToggles == true)
+    }
+
+    @Test func newShortcutSettingsPersist() {
+        let (s, defaults, _) = makeSettings()
+        s.hotkeyEnabled = false
+        s.menuBarClickToggles = false
+        let reloaded = Settings(defaults: defaults)
+        #expect(reloaded.hotkeyEnabled == false)
+        #expect(reloaded.menuBarClickToggles == false)
+    }
+}
+
+@Suite("Presets")
+struct PresetTests {
+    @Test func builtInPresets() {
+        #expect(Preset.classic == Preset(name: "Classic", work: 25, shortBreak: 5, longBreak: 15))
+        #expect(Preset.deepWork.work == 50)
+        #expect(Preset.sprint.work == 15)
+        #expect(Preset.all.count == 3)
+        #expect(Set(Preset.all.map(\.id)).count == 3)
+    }
+
+    @Test func summaryShowsWorkAndBreak() {
+        #expect(Preset.classic.summary == "25/5")
+        #expect(Preset.deepWork.summary == "50/10")
+        #expect(Preset.sprint.summary == "15/3")
+    }
+
+    @Test func defaultsMatchTheClassicPreset() {
+        let (s, _, _) = makeSettings()
+        #expect(s.activePreset == .classic)
+    }
+
+    @Test func applyingAPresetSetsAllThreeDurations() {
+        let (s, _, _) = makeSettings()
+        s.apply(.deepWork)
+        #expect(s.workMinutes == 50)
+        #expect(s.shortBreakMinutes == 10)
+        #expect(s.longBreakMinutes == 30)
+        #expect(s.activePreset == .deepWork)
+    }
+
+    @Test func applyingAPresetDoesNotTouchOtherSettings() {
+        let (s, _, _) = makeSettings()
+        s.sessionsUntilLongBreak = 3
+        s.autoStartNext = true
+        s.apply(.sprint)
+        #expect(s.sessionsUntilLongBreak == 3)
+        #expect(s.autoStartNext == true)
+    }
+
+    @Test func customDurationsHaveNoActivePreset() {
+        let (s, _, _) = makeSettings()
+        s.workMinutes = 40
+        #expect(s.activePreset == nil)
+    }
+
+    @Test func presetSelectionPersists() {
+        let (s, defaults, _) = makeSettings()
+        s.apply(.sprint)
+        #expect(Settings(defaults: defaults).activePreset == .sprint)
+    }
+
+    @MainActor
+    @Test func applyingAPresetBeforeStartingUpdatesTheTimer() async {
+        let h = Harness()
+        h.settings.apply(.deepWork)
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(h.engine.remaining == 50 * 60)
+    }
+
+    @MainActor
+    @Test func applyingAPresetMidSessionLeavesTheRunningTimerAlone() async {
+        let h = Harness()
+        h.engine.start()
+        h.elapse(60)
+        h.settings.apply(.deepWork)
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(h.engine.remaining == 24 * 60)
+    }
 }

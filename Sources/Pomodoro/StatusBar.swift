@@ -1,6 +1,16 @@
 import AppKit
 import Combine
 
+enum StatusClickAction: Equatable {
+    case toggleTimer
+    case showMenu
+
+    static func resolve(isRightClick: Bool, controlHeld: Bool, leftClickToggles: Bool) -> StatusClickAction {
+        if isRightClick || controlHeld || !leftClickToggles { return .showMenu }
+        return .toggleTimer
+    }
+}
+
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let engine: TimerEngine
@@ -9,6 +19,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusLine = NSMenuItem()
     private let toggleItem = NSMenuItem()
     private let resetItem = NSMenuItem()
+    private let menu = NSMenu()
     private var cancellables = Set<AnyCancellable>()
 
     init(engine: TimerEngine, settings: Settings) {
@@ -30,10 +41,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let quit = NSMenuItem(title: "Quit Pomodoro", action: #selector(quit), keyEquivalent: "")
         quit.target = self
 
-        let menu = NSMenu()
         menu.delegate = self
         [statusLine, .separator(), toggleItem, skip, resetItem, .separator(), open, quit].forEach(menu.addItem)
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(statusClicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
         engine.objectWillChange.merge(with: settings.objectWillChange)
             .sink { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }
@@ -43,6 +55,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func refresh() {
         item.isVisible = settings.showInMenuBar
+        item.button?.toolTip = settings.menuBarClickToggles
+            ? "Click to start or pause · Right-click for menu"
+            : "Click for menu"
         let title = engine.menuTitle
         if item.button?.title != title {
             item.button?.attributedTitle = NSAttributedString(
@@ -55,6 +70,22 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         statusLine.title = engine.hasStarted ? "\(engine.phase.label) – \(engine.format(engine.remaining))" : "Ready to focus"
         toggleItem.title = engine.isRunning ? "Pause" : (engine.hasStarted ? "Resume" : "Start")
         resetItem.isEnabled = engine.hasStarted
+    }
+
+    @objc private func statusClicked() {
+        let event = NSApplication.shared.currentEvent
+        let action = StatusClickAction.resolve(
+            isRightClick: event?.type == .rightMouseUp,
+            controlHeld: event?.modifierFlags.contains(.control) ?? false,
+            leftClickToggles: settings.menuBarClickToggles)
+        switch action {
+        case .toggleTimer:
+            engine.toggle()
+        case .showMenu:
+            item.menu = menu
+            item.button?.performClick(nil)
+            item.menu = nil
+        }
     }
 
     @objc private func toggle() { engine.toggle() }

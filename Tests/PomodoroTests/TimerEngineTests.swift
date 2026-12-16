@@ -368,14 +368,47 @@ struct TimerEngineResetSkipTests {
         #expect(h.notifications.isEmpty)
     }
 
-    /// Characterises current behaviour: a skipped focus session still advances the
-    /// long-break cycle. Scheduled to change in a later phase.
-    @Test func skippedWorkCurrentlyCountsTowardLongBreak() {
+    @Test func skippedWorkDoesNotAdvanceTheLongBreakCycle() {
         let h = Harness { $0.sessionsUntilLongBreak = 2 }
-        h.engine.skip()           // work -> short break (counts as 1)
+        h.engine.skip()           // work -> short break (not counted)
         h.engine.skip()           // break -> work
-        h.engine.skip()           // work -> long break (counts as 2)
+        h.engine.skip()           // work -> short break (not counted)
+        #expect(h.engine.phase == .shortBreak)
+        #expect(h.engine.completedWork == 0)
+        #expect(h.engine.positionInCycle == 0)
+    }
+
+    @Test func skippedWorkNeverTriggersALongBreakEvenAtACycleBoundary() {
+        let h = Harness { $0.sessionsUntilLongBreak = 2 }
+        h.completeWorkSession(); h.completeBreak()
+        h.completeWorkSession()                 // 2 completed -> long break
         #expect(h.engine.phase == .longBreak)
+        h.engine.skip()                         // back to work
+        h.engine.skip()                         // skip work: completedWork % 2 == 0 but must stay short
+        #expect(h.engine.phase == .shortBreak)
+        #expect(h.engine.completedWork == 2)
+    }
+
+    @Test func completedSessionsStillCountAfterASkippedOne() {
+        let h = Harness { $0.sessionsUntilLongBreak = 2 }
+        h.engine.skip()                         // skipped work
+        h.engine.skip()                         // skip break
+        h.completeWorkSession()                 // 1 completed
+        #expect(h.engine.phase == .shortBreak)
+        h.completeBreak()
+        h.completeWorkSession()                 // 2 completed
+        #expect(h.engine.phase == .longBreak)
+    }
+
+    @Test func resetKeepsTheCycleUntouched() {
+        let h = Harness()
+        h.completeWorkSession()
+        h.completeBreak()
+        h.engine.start()
+        h.elapse(60)
+        h.engine.reset()
+        #expect(h.engine.completedWork == 1)
+        #expect(h.engine.phase == .work)
     }
 }
 
@@ -440,5 +473,44 @@ struct TimerEngineSideEffectTests {
 
     private func settle() async {
         try? await Task.sleep(for: .milliseconds(50))
+    }
+}
+
+@MainActor
+@Suite("TimerEngine – last task prefill")
+struct TimerEngineTaskPrefillTests {
+    @Test func startsEmptyWithNoHistory() {
+        #expect(Harness().engine.task == "")
+    }
+
+    @Test func prefillsWithTheMostRecentLabel() {
+        let url = makeTempStoreURL()
+        let store = makeStore(url: url)
+        store.add(makeSession("Older", start: TestDates.daysAgo(2)))
+        store.add(makeSession("Latest", start: TestDates.now))
+        let (settings, _, _) = makeSettings()
+        let engine = TimerEngine(settings: settings, store: Store(url: url), now: { TestDates.now },
+                                 notify: { _, _, _, _ in }, setDockBadge: { _ in })
+        #expect(engine.task == "Latest")
+    }
+
+    @Test func skipsEmptyLabelsWhenPrefilling() {
+        let url = makeTempStoreURL()
+        let store = makeStore(url: url)
+        store.add(makeSession("Real task", start: TestDates.daysAgo(1)))
+        store.add(makeSession("", start: TestDates.now))
+        let (settings, _, _) = makeSettings()
+        let engine = TimerEngine(settings: settings, store: Store(url: url), now: { TestDates.now },
+                                 notify: { _, _, _, _ in }, setDockBadge: { _ in })
+        #expect(engine.task == "Real task")
+    }
+
+    @Test func labelIsKeptAcrossSessions() {
+        let h = Harness()
+        h.engine.task = "Write"
+        h.completeWorkSession(); h.completeBreak()
+        h.completeWorkSession()
+        #expect(h.engine.task == "Write")
+        #expect(h.store.sessions.map(\.task) == ["Write", "Write"])
     }
 }

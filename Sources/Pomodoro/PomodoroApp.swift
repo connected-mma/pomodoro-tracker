@@ -15,10 +15,13 @@ final class AppContext {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBar: StatusBarController?
+    private var hotKeys: HotKeyController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
-            statusBar = StatusBarController(engine: AppContext.shared.engine, settings: AppContext.shared.settings)
+            let context = AppContext.shared
+            statusBar = StatusBarController(engine: context.engine, settings: context.settings)
+            hotKeys = HotKeyController(settings: context.settings) { context.engine.toggle() }
         }
     }
 

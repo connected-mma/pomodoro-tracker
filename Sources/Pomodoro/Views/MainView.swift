@@ -90,6 +90,18 @@ struct TimerView: View {
                 }
             }
 
+            if !engine.hasStarted {
+                HStack(spacing: 8) {
+                    ForEach(Preset.all) { preset in
+                        Button("\(preset.summary)") { settings.apply(preset) }
+                            .buttonStyle(.bordered)
+                            .tint(settings.activePreset == preset ? color : nil)
+                            .help("\(preset.name): \(preset.work) min focus, \(preset.shortBreak) min break")
+                    }
+                }
+                .controlSize(.small)
+            }
+
             HStack {
                 TextField("What are you working on?", text: $engine.task)
                     .textFieldStyle(.roundedBorder)
