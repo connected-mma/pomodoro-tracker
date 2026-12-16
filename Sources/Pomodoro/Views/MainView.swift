@@ -58,9 +58,9 @@ struct MainView: View {
 
 enum WindowLayout {
     static let minWidth: CGFloat = 420
-    static let minHeight: CGFloat = 600
+    static let minHeight: CGFloat = 620
     static let defaultWidth: CGFloat = 440
-    static let defaultHeight: CGFloat = 720
+    static let defaultHeight: CGFloat = 740
     static let contentPadding: CGFloat = 24
     static let tabBarHeight: CGFloat = 60
 
@@ -74,7 +74,7 @@ enum TimerLayout {
     static let maxRing: CGFloat = 250
     static let minRing: CGFloat = 140
     /// Height taken by everything on the Timer tab except the ring (labels, buttons, banners, spacing).
-    static let reservedHeight: CGFloat = 350
+    static let reservedHeight: CGFloat = 365
 
     /// The ring grows to 250pt when there is room and shrinks (down to 140pt) in a short window.
     static func ringSize(availableHeight: CGFloat) -> CGFloat {
@@ -241,6 +241,11 @@ struct GoalHeader: View {
     }
 }
 
+enum QuoteStyle {
+    static let maxWidth: CGFloat = 360
+    static let maxLines = 3
+}
+
 struct QuoteView: View {
     let quote: Quote
     let onTap: () -> Void
@@ -248,15 +253,15 @@ struct QuoteView: View {
     var body: some View {
         VStack(spacing: 2) {
             Text("“\(quote.text)”")
-                .font(.callout.italic())
+                .font(.title3.italic())
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .lineLimit(QuoteStyle.maxLines)
             if let author = quote.author {
-                Text("— \(author)").font(.caption)
+                Text("— \(author)").font(.callout)
             }
         }
         .foregroundStyle(.secondary)
-        .frame(maxWidth: 320)
+        .frame(maxWidth: QuoteStyle.maxWidth)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .help("Click for another quote")

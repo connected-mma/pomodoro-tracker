@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 import Foundation
 @testable import Pomodoro
@@ -33,6 +34,32 @@ struct QuoteContentTests {
     @Test func poolsMatchTheirKind() {
         #expect(Quotes.pool(for: .focus) == Quotes.focus)
         #expect(Quotes.pool(for: .rest) == Quotes.rest)
+    }
+
+    @Test func everyQuoteFitsTheLineLimitAtTheDisplayedSize() {
+        let base = NSFont.preferredFont(forTextStyle: .title3)
+        let font = NSFontManager.shared.convert(base, toHaveTrait: .italicFontMask)
+        let lineHeight = ceil(font.ascender - font.descender + font.leading)
+        for quote in Quotes.focus + Quotes.rest {
+            let text = NSAttributedString(string: "“\(quote.text)”", attributes: [.font: font])
+            let box = text.boundingRect(with: NSSize(width: QuoteStyle.maxWidth, height: .greatestFiniteMagnitude),
+                                        options: [.usesLineFragmentOrigin])
+            let lines = Int((box.height / lineHeight).rounded())
+            #expect(lines <= QuoteStyle.maxLines, "\(lines) lines: \(quote.text)")
+        }
+    }
+
+    @Test func mostQuotesFitInTwoLines() {
+        let base = NSFont.preferredFont(forTextStyle: .title3)
+        let font = NSFontManager.shared.convert(base, toHaveTrait: .italicFontMask)
+        let lineHeight = ceil(font.ascender - font.descender + font.leading)
+        let twoLine = (Quotes.focus + Quotes.rest).filter { quote in
+            let text = NSAttributedString(string: "“\(quote.text)”", attributes: [.font: font])
+            let box = text.boundingRect(with: NSSize(width: QuoteStyle.maxWidth, height: .greatestFiniteMagnitude),
+                                        options: [.usesLineFragmentOrigin])
+            return Int((box.height / lineHeight).rounded()) <= 2
+        }
+        #expect(Double(twoLine.count) / Double(Quotes.focus.count + Quotes.rest.count) > 0.9)
     }
 
     @Test func textsEndWithPunctuation() {
