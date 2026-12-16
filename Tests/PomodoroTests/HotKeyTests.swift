@@ -26,6 +26,12 @@ final class MockRegistrar: HotKeyRegistrar {
 }
 
 @MainActor
+final class MockPresenter: MainWindowPresenting {
+    private(set) var showCount = 0
+    func showMainWindow() { showCount += 1 }
+}
+
+@MainActor
 @Suite("Global hotkey")
 struct HotKeyControllerTests {
     private func settle() async { try? await Task.sleep(for: .milliseconds(50)) }
@@ -65,14 +71,52 @@ struct HotKeyControllerTests {
         _ = controller
     }
 
-    @Test func pressingTheHotkeyTogglesTheTimer() {
+    @Test func pressingTheHotkeyShowsTheWindowWithoutTouchingTheTimer() {
         let h = Harness()
         let registrar = MockRegistrar()
-        let controller = HotKeyController(settings: h.settings, registrar: registrar) { h.engine.toggle() }
+        let presenter = MockPresenter()
+        let controller = HotKeyController(settings: h.settings, presenter: presenter, registrar: registrar)
+
         registrar.fire()
-        #expect(h.engine.isRunning)
-        registrar.fire()
+        #expect(presenter.showCount == 1)
         #expect(h.engine.isRunning == false)
+        #expect(h.engine.hasStarted == false)
+        #expect(h.engine.remaining == 25 * 60)
+        _ = controller
+    }
+
+    @Test func pressingTheHotkeyWhileRunningDoesNotPauseTheTimer() {
+        let h = Harness()
+        let registrar = MockRegistrar()
+        let presenter = MockPresenter()
+        let controller = HotKeyController(settings: h.settings, presenter: presenter, registrar: registrar)
+
+        h.engine.start()
+        registrar.fire()
+        #expect(presenter.showCount == 1)
+        #expect(h.engine.isRunning)
+        _ = controller
+    }
+
+    @Test func everyPressShowsTheWindowAgain() {
+        let (settings, _, _) = makeSettings()
+        let registrar = MockRegistrar()
+        let presenter = MockPresenter()
+        let controller = HotKeyController(settings: settings, presenter: presenter, registrar: registrar)
+        registrar.fire(); registrar.fire(); registrar.fire()
+        #expect(presenter.showCount == 3)
+        _ = controller
+    }
+
+    @Test func nothingHappensAfterTheHotkeyIsDisabled() async {
+        let (settings, _, _) = makeSettings()
+        let registrar = MockRegistrar()
+        let presenter = MockPresenter()
+        let controller = HotKeyController(settings: settings, presenter: presenter, registrar: registrar)
+        settings.hotkeyEnabled = false
+        await settle()
+        registrar.fire()
+        #expect(presenter.showCount == 0)
         _ = controller
     }
 

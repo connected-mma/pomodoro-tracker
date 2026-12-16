@@ -91,3 +91,14 @@ final class HotKeyController {
         }
     }
 }
+
+extension HotKeyController {
+    /// The app's shortcut only brings the window forward; it never starts or pauses the timer.
+    convenience init(settings: Settings,
+                     presenter: MainWindowPresenting,
+                     registrar: HotKeyRegistrar = CarbonHotKeyRegistrar()) {
+        self.init(settings: settings, registrar: registrar) { [weak presenter] in
+            presenter?.showMainWindow()
+        }
+    }
+}

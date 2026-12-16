@@ -94,7 +94,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 
     @objc private func openWindow() {
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        NSApplication.shared.windows.first { $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+        AppKitWindowPresenter().showMainWindow()
     }
 }
