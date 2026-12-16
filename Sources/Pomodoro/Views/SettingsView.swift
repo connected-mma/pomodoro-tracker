@@ -5,6 +5,10 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Picker("Preset", selection: presetBinding) {
+                ForEach(Preset.all) { Text("\($0.name) (\($0.summary))").tag(Optional($0)) }
+                Text("Custom").tag(Optional<Preset>.none)
+            }
             Stepper("Focus: \(settings.workMinutes) min", value: $settings.workMinutes, in: 1...180)
             Stepper("Short break: \(settings.shortBreakMinutes) min", value: $settings.shortBreakMinutes, in: 1...60)
             Stepper("Long break: \(settings.longBreakMinutes) min", value: $settings.longBreakMinutes, in: 1...120)
@@ -15,9 +19,16 @@ struct SettingsView: View {
             Toggle("Play sound", isOn: $settings.soundEnabled)
             Toggle("Show notifications", isOn: $settings.notificationsEnabled)
             Toggle("Show timer in menu bar", isOn: $settings.showInMenuBar)
+            Toggle("Click menu bar timer to start/pause", isOn: $settings.menuBarClickToggles)
+            Toggle("Global shortcut \(KeyCombo.toggleTimer.description) to start/pause", isOn: $settings.hotkeyEnabled)
             Toggle("Launch at login", isOn: $settings.launchAtLogin)
         }
         .formStyle(.columns)
         .frame(maxWidth: 340)
+    }
+
+    private var presetBinding: Binding<Preset?> {
+        Binding(get: { settings.activePreset },
+                set: { if let preset = $0 { settings.apply(preset) } })
     }
 }

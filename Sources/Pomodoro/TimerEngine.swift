@@ -47,6 +47,7 @@ final class TimerEngine: ObservableObject {
         self.now = now
         self.notify = notify
         self.setDockBadge = setDockBadge
+        self.task = store.recentTasks.first ?? ""
         self.remaining = TimeInterval(settings.workMinutes * 60)
         cancellable = settings.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { self?.settingsChanged() }
@@ -110,7 +111,7 @@ final class TimerEngine: ObservableObject {
     func skip() {
         updateRemaining()
         recordIfNeeded(completed: false)
-        advance(autoStart: false)
+        advance(autoStart: false, workCompleted: false)
     }
 
     private func settingsChanged() {
@@ -152,21 +153,25 @@ final class TimerEngine: ObservableObject {
     private func finish() {
         let finishedPhase = phase
         recordIfNeeded(completed: true)
-        advance(autoStart: settings.autoStartNext)
+        advance(autoStart: settings.autoStartNext, workCompleted: true)
 
         let title = finishedPhase == .work ? "Focus session complete" : "Break is over"
         let body = finishedPhase == .work ? "Time for a \(phase == .longBreak ? "long" : "short") break." : "Ready for the next focus session?"
         notify(title, body, settings.soundEnabled, settings.notificationsEnabled)
     }
 
-    private func advance(autoStart: Bool) {
+    private func advance(autoStart: Bool, workCompleted: Bool) {
         stopTicker()
         isRunning = false
         endDate = nil
         phaseStart = nil
         if phase == .work {
-            completedWork += 1
-            phase = completedWork % settings.sessionsUntilLongBreak == 0 ? .longBreak : .shortBreak
+            if workCompleted {
+                completedWork += 1
+                phase = completedWork % settings.sessionsUntilLongBreak == 0 ? .longBreak : .shortBreak
+            } else {
+                phase = .shortBreak
+            }
         } else {
             phase = .work
         }

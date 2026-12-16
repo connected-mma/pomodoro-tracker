@@ -2,6 +2,15 @@
 
 A native macOS Pomodoro timer and tracker (SwiftUI). It runs as a regular app with a Dock icon, a live countdown in the menu bar, task labels, history and stats.
 
+## Features
+
+- Focus/break timer with a long break after a configurable number of sessions
+- Task labels (the last one is pre-filled), history, stats and streaks
+- Presets: Classic 25/5, Deep work 50/10, Sprint 15/3, or custom durations
+- Menu bar countdown: click to start/pause, right-click for the menu
+- Global shortcut ⌃⌥P to start/pause from any app
+- Dock badge countdown, notifications and sound
+
 ## Build and install
 
 ```
@@ -24,7 +33,9 @@ Prints a short summary; the full log is in `.build/test.log`. The tests use Swif
 | Timer engine (phases, pause/resume, reset/skip, cycle, notifications, Dock badge) | `Tests/PomodoroTests/TimerEngineTests.swift` |
 | Stats, streaks, chart data, duration formatting | `Tests/PomodoroTests/StatsTests.swift` |
 | Session persistence and recent tasks | `Tests/PomodoroTests/StoreTests.swift` |
-| Settings defaults and persistence | `Tests/PomodoroTests/SettingsTests.swift` |
+| Settings defaults and persistence, presets | `Tests/PomodoroTests/SettingsTests.swift` |
+| Global hotkey (controller logic and the real Carbon registrar) | `Tests/PomodoroTests/HotKeyTests.swift` |
+| Menu bar click behaviour | `Tests/PomodoroTests/StatusClickTests.swift` |
 
 ### Run tests automatically
 
@@ -43,4 +54,5 @@ Each phase of work happens on its own branch, ships with its own tests, and is m
 ## Notes
 
 - SwiftUI's `@State` and `MenuBarExtra` don't work reliably with the Command Line Tools toolchain / this macOS version, so the UI uses `@StateObject` and an AppKit `NSStatusItem` instead.
-- `skippedWorkCurrentlyCountsTowardLongBreak` in the engine tests documents current behaviour that is planned to change.
+- Skipping a focus session records the time you worked but does not count toward the long-break cycle.
+- The global hotkey is a Carbon hotkey, so it needs no Accessibility permission. Everything that touches AppKit windows or the real keyboard is kept behind small protocols/functions so it can be unit-tested.

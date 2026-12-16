@@ -1,6 +1,21 @@
 import Foundation
 import ServiceManagement
 
+struct Preset: Identifiable, Hashable {
+    let name: String
+    let work: Int
+    let shortBreak: Int
+    let longBreak: Int
+    var id: String { name }
+
+    var summary: String { "\(work)/\(shortBreak)" }
+
+    static let classic = Preset(name: "Classic", work: 25, shortBreak: 5, longBreak: 15)
+    static let deepWork = Preset(name: "Deep work", work: 50, shortBreak: 10, longBreak: 30)
+    static let sprint = Preset(name: "Sprint", work: 15, shortBreak: 3, longBreak: 10)
+    static let all: [Preset] = [.classic, .deepWork, .sprint]
+}
+
 final class Settings: ObservableObject {
     private let defaults: UserDefaults
 
@@ -11,6 +26,8 @@ final class Settings: ObservableObject {
     @Published var autoStartNext: Bool { didSet { defaults.set(autoStartNext, forKey: "autoStartNext") } }
     @Published var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: "soundEnabled") } }
     @Published var notificationsEnabled: Bool { didSet { defaults.set(notificationsEnabled, forKey: "notificationsEnabled") } }
+    @Published var hotkeyEnabled: Bool { didSet { defaults.set(hotkeyEnabled, forKey: "hotkeyEnabled") } }
+    @Published var menuBarClickToggles: Bool { didSet { defaults.set(menuBarClickToggles, forKey: "menuBarClickToggles") } }
     @Published var showInMenuBar: Bool { didSet { defaults.set(showInMenuBar, forKey: "showInMenuBar") } }
     @Published var launchAtLogin: Bool {
         didSet {
@@ -40,7 +57,19 @@ final class Settings: ObservableObject {
         autoStartNext = bool("autoStartNext", false)
         soundEnabled = bool("soundEnabled", true)
         notificationsEnabled = bool("notificationsEnabled", true)
+        hotkeyEnabled = bool("hotkeyEnabled", true)
+        menuBarClickToggles = bool("menuBarClickToggles", true)
         showInMenuBar = bool("showInMenuBar", true)
         launchAtLogin = bool("launchAtLogin", false)
+    }
+
+    var activePreset: Preset? {
+        Preset.all.first { $0.work == workMinutes && $0.shortBreak == shortBreakMinutes && $0.longBreak == longBreakMinutes }
+    }
+
+    func apply(_ preset: Preset) {
+        workMinutes = preset.work
+        shortBreakMinutes = preset.shortBreak
+        longBreakMinutes = preset.longBreak
     }
 }
