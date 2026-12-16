@@ -42,6 +42,6 @@ struct PomodoroApp: App {
                 .environmentObject(AppContext.shared.settings)
                 .environmentObject(AppContext.shared.store)
         }
-        .defaultSize(width: 420, height: 600)
+        .defaultSize(width: WindowLayout.defaultWidth, height: WindowLayout.defaultHeight)
     }
 }

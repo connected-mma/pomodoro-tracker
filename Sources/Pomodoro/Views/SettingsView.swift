@@ -16,7 +16,6 @@ struct SettingsView: View {
                     value: $settings.sessionsUntilLongBreak, in: 2...10)
             Stepper(settings.dailyGoal == 0 ? "Daily goal: off" : "Daily goal: \(settings.dailyGoal) sessions",
                     value: $settings.dailyGoal, in: 0...20)
-            Divider()
             Toggle("Auto-start next phase", isOn: $settings.autoStartNext)
             Toggle("Play sound", isOn: $settings.soundEnabled)
             if settings.soundEnabled {
@@ -41,8 +40,7 @@ struct SettingsView: View {
             Toggle("Global shortcut \(KeyCombo.toggleTimer.description) to open Pomodoro", isOn: $settings.hotkeyEnabled)
             Toggle("Launch at login", isOn: $settings.launchAtLogin)
         }
-        .formStyle(.columns)
-        .frame(maxWidth: 340)
+        .formStyle(.grouped)
     }
 
     private var presetBinding: Binding<Preset?> {
