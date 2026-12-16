@@ -20,5 +20,5 @@ jobs:
         with:
           name: test-log
           path: .build/test.log
-      - name: Build app bundle
-        run: ./build.sh
+      - name: Check the release package builds
+        run: ./package.sh

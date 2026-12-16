@@ -18,14 +18,63 @@ A native macOS Pomodoro timer and tracker (SwiftUI). It runs as a regular app wi
 - Global shortcut ⌃⌥P to bring Pomodoro to the front from any app (it does not start the timer)
 - Dock badge countdown, notifications and sound
 
-## Build and install
+## Install
+
+Pomodoro is installed with [Homebrew](https://brew.sh). It needs **macOS 14 (Sonoma) or later** and runs on both **Apple Silicon and Intel** Macs.
 
 ```
-./build.sh                          # builds Pomodoro.app
-cp -R Pomodoro.app /Applications/   # optional: install
+brew install --cask connected-mma/pomodoro/pomodoro
 ```
 
-Requires macOS 14+ and the Swift toolchain (Xcode or Command Line Tools). Full Xcode is not required.
+That adds the tap, downloads the latest release, and puts **Pomodoro** in your Applications folder. The cask also clears the "downloaded from the internet" flag, so the app opens without a security prompt.
+
+Open it from Spotlight (⌘Space, then type "Pomodoro") or Launchpad. The first time:
+
+- Allow **notifications** when asked, so you get the end-of-session alerts.
+- Turn on *Launch at login* in Settings if you want Pomodoro to start with your Mac.
+
+### Update, uninstall
+
+```
+brew update && brew upgrade --cask pomodoro   # update to the newest release
+brew uninstall --cask pomodoro                # remove the app
+brew uninstall --cask --zap pomodoro          # remove the app plus its settings and history
+```
+
+### Troubleshooting
+
+- **"There is already an App at /Applications/Pomodoro.app":** an older copy was installed some other way. Run `brew install --cask --force connected-mma/pomodoro/pomodoro` to replace it.
+- **macOS says the app can't be verified:** this shouldn't happen with the Homebrew install, but if it does, run `xattr -dr com.apple.quarantine /Applications/Pomodoro.app` and open it again.
+- **No 🍅 in the menu bar:** a crowded menu bar (especially next to the notch) can hide it. Quit another menu bar app, or hold ⌘ and drag icons to make room.
+- **No notifications:** System Settings → Notifications → Pomodoro.
+- **⌃⌥P doesn't respond:** another app may use the same shortcut. Turn ours off in Settings.
+- **Where is my data?** Sessions are in `~/Library/Application Support/Pomodoro/sessions.json`; settings are in `com.local.pomodoro` preferences.
+
+## Development
+
+### Build and run locally
+
+```
+./build.sh            # builds Pomodoro.app for this Mac
+open Pomodoro.app
+```
+
+This needs the Swift toolchain (Xcode or the Command Line Tools: `xcode-select --install`). It is for development; end users install with Homebrew. `./build.sh --universal` builds for Apple Silicon and Intel together.
+
+### Publishing a release
+
+Releases are distributed only through the Homebrew tap, [`homebrew-pomodoro`](https://github.com/connected-mma/homebrew-pomodoro).
+
+1. Bump `CFBundleShortVersionString` in `Resources/Info.plist` and merge to `main`.
+2. From an up-to-date, clean `main`, run:
+
+   ```
+   ./release.sh            # use --dry-run first to see what it will do
+   ```
+
+   It runs the tests, builds the universal `.dmg` with `./package.sh`, creates the GitHub release (`gh release create`) with checksums, and updates the cask in the tap with the new version and checksum. `./cask.sh <version> <sha256>` prints the cask on its own.
+
+You need the GitHub CLI logged in (`gh auth login`) with push access to both repositories. After a release, `brew update && brew upgrade --cask pomodoro` picks it up.
 
 ## Tests
 
@@ -44,6 +93,8 @@ Prints a short summary; the full log is in `.build/test.log`. The tests use Swif
 | Global hotkey (controller logic and the real Carbon registrar) | `Tests/PomodoroTests/HotKeyTests.swift` |
 | Menu bar click behaviour | `Tests/PomodoroTests/StatusClickTests.swift` |
 | Quotes: content, shuffle deck, engine integration | `Tests/PomodoroTests/QuoteTests.swift` |
+| Homebrew cask generation and the release script (dry run only) | `Tests/PomodoroTests/HomebrewTests.swift` |
+| Packaging: Info.plist, scripts and README install instructions | `Tests/PomodoroTests/PackagingTests.swift` |
 | Window and timer layout sizing | `Tests/PomodoroTests/LayoutTests.swift` |
 | Heatmap, weekly summary, insights, session editing, store ordering | `Tests/PomodoroTests/Phase4Tests.swift` |
 | Chimes, break suggestions, extending a session | `Tests/PomodoroTests/Phase3Tests.swift` |

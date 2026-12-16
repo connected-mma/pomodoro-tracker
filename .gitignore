@@ -3,3 +3,4 @@ Pomodoro.app/
 .DS_Store
 *.xcodeproj
 xcuserdata/
+dist/
