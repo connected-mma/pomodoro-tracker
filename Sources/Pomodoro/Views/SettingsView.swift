@@ -20,7 +20,7 @@ struct SettingsView: View {
             Toggle("Show notifications", isOn: $settings.notificationsEnabled)
             Toggle("Show timer in menu bar", isOn: $settings.showInMenuBar)
             Toggle("Click menu bar timer to start/pause", isOn: $settings.menuBarClickToggles)
-            Toggle("Global shortcut \(KeyCombo.toggleTimer.description) to start/pause", isOn: $settings.hotkeyEnabled)
+            Toggle("Global shortcut \(KeyCombo.toggleTimer.description) to open Pomodoro", isOn: $settings.hotkeyEnabled)
             Toggle("Launch at login", isOn: $settings.launchAtLogin)
         }
         .formStyle(.columns)

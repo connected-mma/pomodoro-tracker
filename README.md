@@ -8,7 +8,7 @@ A native macOS Pomodoro timer and tracker (SwiftUI). It runs as a regular app wi
 - Task labels (the last one is pre-filled), history, stats and streaks
 - Presets: Classic 25/5, Deep work 50/10, Sprint 15/3, or custom durations
 - Menu bar countdown: click to start/pause, right-click for the menu
-- Global shortcut ⌃⌥P to start/pause from any app
+- Global shortcut ⌃⌥P to bring Pomodoro to the front from any app (it does not start the timer)
 - Dock badge countdown, notifications and sound
 
 ## Build and install
