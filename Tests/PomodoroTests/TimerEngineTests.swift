@@ -5,9 +5,12 @@ import Foundation
 struct Notification: Equatable {
     let title: String
     let body: String
-    let sound: Bool
     let banner: Bool
-    var celebrate = false
+}
+
+struct PlayedSound: Equatable {
+    let chime: Chime
+    let volume: Double
 }
 
 /// Bundles an engine with its fake clock, store, settings and recorded side effects.
@@ -18,25 +21,35 @@ final class Harness {
     let store: Store
     let engine: TimerEngine
     private(set) var notifications: [Notification] = []
+    private(set) var sounds: [PlayedSound] = []
     private(set) var badges: [String?] = []
 
-    init(configure: (Settings) -> Void = { _ in }) {
+    /// Picks the first non-repeating suggestion, so tests can predict it.
+    static let firstSuggestion: BreakSuggester = { phase, previous in
+        BreakSuggestions.suggestion(for: phase, previous: previous, index: { _ in 0 })
+    }
+
+    init(suggest: @escaping BreakSuggester = Harness.firstSuggestion, configure: (Settings) -> Void = { _ in }) {
         let (settings, _, _) = makeSettings()
         configure(settings)
         self.settings = settings
         self.store = makeStore()
         var notified: ((Notification) -> Void)?
         var badged: ((String?) -> Void)?
+        var played: ((PlayedSound) -> Void)?
         let clock = self.clock
         self.engine = TimerEngine(
             settings: settings,
             store: store,
             now: { clock.now },
             calendar: TestDates.calendar,
-            notify: { notified?(Notification(title: $0, body: $1, sound: $2, banner: $3, celebrate: $4)) },
+            notify: { notified?(Notification(title: $0, body: $1, banner: $2)) },
+            playSound: { played?(PlayedSound(chime: $0, volume: $1)) },
+            suggestBreak: suggest,
             setDockBadge: { badged?($0) })
         notified = { [unowned self] in self.notifications.append($0) }
         badged = { [unowned self] in self.badges.append($0) }
+        played = { [unowned self] in self.sounds.append($0) }
     }
 
     /// Advance the fake clock and let the engine observe it.
@@ -190,15 +203,23 @@ struct TimerEngineFinishTests {
         let h = Harness()
         h.completeWorkSession()
         #expect(h.notifications == [
-            Notification(title: "Focus session complete", body: "1 down, 3 to go. Time for a short break.", sound: true, banner: true)
+            Notification(title: "Focus session complete",
+                         body: "1 down, 3 to go. Time for a short break. \(BreakSuggestions.short[0])",
+                         banner: true)
         ])
     }
 
-    @Test func notificationHonoursSoundAndBannerSettings() {
-        let h = Harness { $0.soundEnabled = false; $0.notificationsEnabled = false }
+    @Test func bannerSettingIsHonoured() {
+        let h = Harness { $0.notificationsEnabled = false }
         h.completeWorkSession()
-        #expect(h.notifications.first?.sound == false)
         #expect(h.notifications.first?.banner == false)
+    }
+
+    @Test func soundSettingIsHonoured() {
+        let h = Harness { $0.soundEnabled = false }
+        h.completeWorkSession()
+        #expect(h.sounds.isEmpty)
+        #expect(h.notifications.count == 1)
     }
 
     @Test func completingABreakReturnsToWorkWithoutRecording() {
@@ -210,7 +231,7 @@ struct TimerEngineFinishTests {
         #expect(h.store.sessions.count == 1)
         #expect(h.notifications.last == Notification(title: "Break is over",
                                                      body: "Ready for the next focus session?",
-                                                     sound: true, banner: true))
+                                                     banner: true))
     }
 
     @Test func longBreakComesAfterConfiguredNumberOfSessions() {
@@ -226,7 +247,7 @@ struct TimerEngineFinishTests {
         #expect(h.engine.remaining == 15 * 60)
         #expect(h.engine.completedWork == 4)
         #expect(h.engine.positionInCycle == 0)
-        #expect(h.notifications.last?.body.hasSuffix("Time for a long break.") == true)
+        #expect(h.notifications.last?.body.contains("Time for a long break.") == true)
     }
 
     @Test func longBreakFrequencyIsConfigurable() {
@@ -530,7 +551,7 @@ struct TimerEngineTaskPrefillTests {
         store.add(makeSession("Latest", start: TestDates.now))
         let (settings, _, _) = makeSettings()
         let engine = TimerEngine(settings: settings, store: Store(url: url), now: { TestDates.now },
-                                 notify: { _, _, _, _, _ in }, setDockBadge: { _ in })
+                                 notify: { _, _, _ in }, setDockBadge: { _ in })
         #expect(engine.task == "Latest")
     }
 
@@ -541,7 +562,7 @@ struct TimerEngineTaskPrefillTests {
         store.add(makeSession("", start: TestDates.now))
         let (settings, _, _) = makeSettings()
         let engine = TimerEngine(settings: settings, store: Store(url: url), now: { TestDates.now },
-                                 notify: { _, _, _, _, _ in }, setDockBadge: { _ in })
+                                 notify: { _, _, _ in }, setDockBadge: { _ in })
         #expect(engine.task == "Real task")
     }
 

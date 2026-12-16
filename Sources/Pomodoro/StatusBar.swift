@@ -19,6 +19,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusLine = NSMenuItem()
     private let toggleItem = NSMenuItem()
     private let resetItem = NSMenuItem()
+    private let extendItem = NSMenuItem()
     private let menu = NSMenu()
     private var cancellables = Set<AnyCancellable>()
 
@@ -34,6 +35,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         resetItem.target = self
         resetItem.action = #selector(reset)
 
+        extendItem.title = "Add 5 minutes"
+        extendItem.target = self
+        extendItem.action = #selector(extend)
+
         let skip = NSMenuItem(title: "Skip", action: #selector(skip), keyEquivalent: "")
         skip.target = self
         let open = NSMenuItem(title: "Open Pomodoro", action: #selector(openWindow), keyEquivalent: "")
@@ -42,7 +47,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         quit.target = self
 
         menu.delegate = self
-        [statusLine, .separator(), toggleItem, skip, resetItem, .separator(), open, quit].forEach(menu.addItem)
+        [statusLine, .separator(), toggleItem, extendItem, skip, resetItem, .separator(), open, quit].forEach(menu.addItem)
         item.button?.target = self
         item.button?.action = #selector(statusClicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -70,6 +75,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         statusLine.title = engine.hasStarted ? "\(engine.phase.label) – \(engine.format(engine.remaining))" : "Ready to focus"
         toggleItem.title = engine.isRunning ? "Pause" : (engine.hasStarted ? "Resume" : "Start")
         resetItem.isEnabled = engine.hasStarted
+        extendItem.isEnabled = engine.canExtend
     }
 
     @objc private func statusClicked() {
@@ -90,6 +96,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func toggle() { engine.toggle() }
     @objc private func reset() { engine.reset() }
+    @objc private func extend() { engine.extend() }
     @objc private func skip() { engine.skip() }
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 

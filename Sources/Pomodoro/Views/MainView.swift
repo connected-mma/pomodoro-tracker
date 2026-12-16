@@ -84,6 +84,14 @@ struct TimerView: View {
             }
             .frame(width: 250, height: 250)
 
+            if let suggestion = engine.breakSuggestion {
+                Label(suggestion, systemImage: "leaf")
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.green)
+                    .frame(maxWidth: 320)
+            }
+
             if let completion = engine.lastCompletion {
                 Text(completion.text)
                     .font(.headline)
@@ -136,6 +144,13 @@ struct TimerView: View {
                 Button("Skip") { engine.skip() }
             }
             .controlSize(.large)
+
+            Button("+5 min") { engine.extend() }
+                .buttonStyle(.link)
+                .disabled(!engine.canExtend)
+                .opacity(engine.hasStarted ? 1 : 0)
+                .help("Just five more minutes")
+                .keyboardShortcut("e", modifiers: .command)
         }
     }
 }

@@ -192,7 +192,8 @@ struct EngineGoalTests {
         }
         let focus = h.notifications.filter { $0.title != "Break is over" }
         #expect(focus.count == 5)
-        #expect(focus.map(\.celebrate) == [false, false, false, true, false])
+        #expect(h.sounds.filter { $0.chime == .hero }.count == 1)
+        #expect(h.sounds.filter { $0.chime == .glass }.count == h.sounds.count - 1)
         #expect(focus[3].title == "Daily goal reached 🎉")
         #expect(focus[3].body.hasPrefix("Daily goal reached! 🎉"))
         #expect(focus[4].body.hasPrefix("Bonus session! 5 today."))
@@ -201,30 +202,30 @@ struct EngineGoalTests {
     @Test func ordinaryNotificationsAreNotCelebrations() {
         let h = Harness()
         h.completeWorkSession()
-        #expect(h.notifications.first?.celebrate == false)
+        #expect(h.sounds.map(\.chime) == [.glass])
         h.completeBreak()
-        #expect(h.notifications.last?.celebrate == false)
+        #expect(h.sounds.map(\.chime) == [.glass, .glass])
     }
 
     @Test func goalOfOneIsCelebratedImmediately() {
         let h = Harness { $0.dailyGoal = 1 }
         h.completeWorkSession()
         #expect(h.engine.lastCompletion?.reachedGoalNow == true)
-        #expect(h.notifications.first?.celebrate == true)
+        #expect(h.sounds.first?.chime == .hero)
     }
 
     @Test func goalOffNeverCelebrates() {
         let h = Harness { $0.dailyGoal = 0 }
         h.completeWorkSession()
         #expect(h.engine.lastCompletion?.text == "1 session today.")
-        #expect(h.notifications.first?.celebrate == false)
+        #expect(h.sounds.first?.chime == .glass)
         #expect(h.notifications.first?.title == "Focus session complete")
     }
 
     @Test func notificationBodyIncludesTheBreakHint() {
         let h = Harness()
         h.completeWorkSession()
-        #expect(h.notifications.first?.body == "1 down, 3 to go. Time for a short break.")
+        #expect(h.notifications.first?.body == "1 down, 3 to go. Time for a short break. \(BreakSuggestions.short[0])")
     }
 
     @Test func sessionsFromEarlierDaysDoNotCountTowardToday() {

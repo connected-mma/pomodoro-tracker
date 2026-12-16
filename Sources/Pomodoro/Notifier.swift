@@ -13,8 +13,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.requestAuthorization(options: [.alert]) { _, _ in }
     }
 
-    func notify(title: String, body: String, sound: Bool, banner: Bool, celebrate: Bool = false) {
-        if sound { NSSound(named: celebrate ? "Hero" : "Glass")?.play() }
+    func notify(title: String, body: String, banner: Bool) {
         guard banner, available else { return }
         let content = UNMutableNotificationContent()
         content.title = title
