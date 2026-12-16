@@ -58,9 +58,9 @@ struct MainView: View {
 
 enum WindowLayout {
     static let minWidth: CGFloat = 420
-    static let minHeight: CGFloat = 600
+    static let minHeight: CGFloat = 620
     static let defaultWidth: CGFloat = 440
-    static let defaultHeight: CGFloat = 700
+    static let defaultHeight: CGFloat = 740
     static let contentPadding: CGFloat = 24
     static let tabBarHeight: CGFloat = 60
 
@@ -74,7 +74,7 @@ enum TimerLayout {
     static let maxRing: CGFloat = 250
     static let minRing: CGFloat = 140
     /// Height taken by everything on the Timer tab except the ring (labels, buttons, banners, spacing).
-    static let reservedHeight: CGFloat = 300
+    static let reservedHeight: CGFloat = 365
 
     /// The ring grows to 250pt when there is room and shrinks (down to 140pt) in a short window.
     static func ringSize(availableHeight: CGFloat) -> CGFloat {
@@ -190,6 +190,10 @@ struct TimerView: View {
                 .opacity(engine.hasStarted ? 1 : 0)
                 .help("Just five more minutes")
                 .keyboardShortcut("e", modifiers: .command)
+
+            if settings.showQuotes {
+                QuoteView(quote: engine.quote) { engine.refreshQuote() }
+            }
         }
     }
 }
@@ -234,5 +238,33 @@ struct GoalHeader: View {
                 Text("\(goal.completed) today").font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+enum QuoteStyle {
+    static let maxWidth: CGFloat = 360
+    static let maxLines = 3
+}
+
+struct QuoteView: View {
+    let quote: Quote
+    let onTap: () -> Void
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text("“\(quote.text)”")
+                .font(.title3.italic())
+                .multilineTextAlignment(.center)
+                .lineLimit(QuoteStyle.maxLines)
+            if let author = quote.author {
+                Text("— \(author)").font(.callout)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: QuoteStyle.maxWidth)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
+        .help("Click for another quote")
+        .animation(.easeInOut(duration: 0.3), value: quote)
     }
 }

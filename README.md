@@ -13,6 +13,7 @@ A native macOS Pomodoro timer and tracker (SwiftUI). It runs as a regular app wi
 - A suggestion for what to do on each break (shown in the window and in the notification), never the same one twice in a row
 - Stats: weekly summary vs last week (best day, most focused task), a 16-week heatmap, longest streak, best time of day, average sessions per active day
 - Add sessions you forgot to track and edit existing ones from the History tab (with validation: 1–240 minutes, can't end in the future)
+- A motivational quote on the Timer screen (focus quotes while working, calmer ones on breaks): the deck is shuffled so every quote appears before any repeats and the same one never shows twice in a row. Click it for another; turn off in Settings
 - Menu bar countdown: click to start/pause, right-click for the menu
 - Global shortcut ⌃⌥P to bring Pomodoro to the front from any app (it does not start the timer)
 - Dock badge countdown, notifications and sound
@@ -42,6 +43,8 @@ Prints a short summary; the full log is in `.build/test.log`. The tests use Swif
 | Settings defaults and persistence, presets | `Tests/PomodoroTests/SettingsTests.swift` |
 | Global hotkey (controller logic and the real Carbon registrar) | `Tests/PomodoroTests/HotKeyTests.swift` |
 | Menu bar click behaviour | `Tests/PomodoroTests/StatusClickTests.swift` |
+| Quotes: content, shuffle deck, engine integration | `Tests/PomodoroTests/QuoteTests.swift` |
+| Window and timer layout sizing | `Tests/PomodoroTests/LayoutTests.swift` |
 | Heatmap, weekly summary, insights, session editing, store ordering | `Tests/PomodoroTests/Phase4Tests.swift` |
 | Chimes, break suggestions, extending a session | `Tests/PomodoroTests/Phase3Tests.swift` |
 | Daily goal, completion messages, streak text, goal history, engine goal behaviour | `Tests/PomodoroTests/MotivationTests.swift` |

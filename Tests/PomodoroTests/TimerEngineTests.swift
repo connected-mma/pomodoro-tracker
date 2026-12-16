@@ -29,7 +29,9 @@ final class Harness {
         BreakSuggestions.suggestion(for: phase, previous: previous, index: { _ in 0 })
     }
 
-    init(suggest: @escaping BreakSuggester = Harness.firstSuggestion, configure: (Settings) -> Void = { _ in }) {
+    init(suggest: @escaping BreakSuggester = Harness.firstSuggestion,
+         quotes: QuoteSource? = nil,
+         configure: (Settings) -> Void = { _ in }) {
         let (settings, _, _) = makeSettings()
         configure(settings)
         self.settings = settings
@@ -46,6 +48,7 @@ final class Harness {
             notify: { notified?(Notification(title: $0, body: $1, banner: $2)) },
             playSound: { played?(PlayedSound(chime: $0, volume: $1)) },
             suggestBreak: suggest,
+            quoteSource: quotes,
             setDockBadge: { badged?($0) })
         notified = { [unowned self] in self.notifications.append($0) }
         badged = { [unowned self] in self.badges.append($0) }
