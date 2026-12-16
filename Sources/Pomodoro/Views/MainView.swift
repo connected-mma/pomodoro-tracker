@@ -31,7 +31,7 @@ struct MainView: View {
                 case .settings: SettingsView()
                 }
             }
-            .padding(24)
+            .padding(WindowLayout.contentPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             Divider()
@@ -52,8 +52,37 @@ struct MainView: View {
             }
             .background(.bar)
         }
-        .frame(minWidth: 400, minHeight: 560)
+        .frame(minWidth: WindowLayout.minWidth, minHeight: WindowLayout.minHeight)
     }
+}
+
+enum WindowLayout {
+    static let minWidth: CGFloat = 420
+    static let minHeight: CGFloat = 600
+    static let defaultWidth: CGFloat = 440
+    static let defaultHeight: CGFloat = 700
+    static let contentPadding: CGFloat = 24
+    static let tabBarHeight: CGFloat = 60
+
+    /// Height available to a tab's content in a window of the given height.
+    static func contentHeight(windowHeight: CGFloat) -> CGFloat {
+        windowHeight - 2 * contentPadding - tabBarHeight
+    }
+}
+
+enum TimerLayout {
+    static let maxRing: CGFloat = 250
+    static let minRing: CGFloat = 140
+    /// Height taken by everything on the Timer tab except the ring (labels, buttons, banners, spacing).
+    static let reservedHeight: CGFloat = 300
+
+    /// The ring grows to 250pt when there is room and shrinks (down to 140pt) in a short window.
+    static func ringSize(availableHeight: CGFloat) -> CGFloat {
+        min(maxRing, max(minRing, availableHeight - reservedHeight))
+    }
+
+    static func timeFontSize(ringSize: CGFloat) -> CGFloat { (ringSize * 0.26).rounded() }
+    static func lineWidth(ringSize: CGFloat) -> CGFloat { max(8, (ringSize * 0.056).rounded()) }
 }
 
 struct TimerView: View {
@@ -64,7 +93,17 @@ struct TimerView: View {
     private var color: Color { engine.phase == .work ? .red : .green }
 
     var body: some View {
-        VStack(spacing: 20) {
+        GeometryReader { geo in
+            ScrollView {
+                content(ringSize: TimerLayout.ringSize(availableHeight: geo.size.height))
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func content(ringSize: CGFloat) -> some View {
+        VStack(spacing: 16) {
             GoalHeader()
 
             Text(engine.phase.label)
@@ -72,17 +111,17 @@ struct TimerView: View {
                 .foregroundStyle(color)
 
             ZStack {
-                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 14)
+                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: TimerLayout.lineWidth(ringSize: ringSize))
                 Circle()
                     .trim(from: 0, to: engine.progress)
-                    .stroke(color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(color, style: StrokeStyle(lineWidth: TimerLayout.lineWidth(ringSize: ringSize), lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 0.25), value: engine.progress)
                 Text(engine.format(engine.remaining))
-                    .font(.system(size: 64, weight: .light, design: .rounded))
+                    .font(.system(size: TimerLayout.timeFontSize(ringSize: ringSize), weight: .light, design: .rounded))
                     .monospacedDigit()
             }
-            .frame(width: 250, height: 250)
+            .frame(width: ringSize, height: ringSize)
 
             if let suggestion = engine.breakSuggestion {
                 Label(suggestion, systemImage: "leaf")
@@ -188,6 +227,7 @@ struct GoalHeader: View {
                         }
                     }
                     .frame(width: 34, height: 34)
+                    .padding(3)
                 }
                 .help("Daily goal: \(goal.completed) of \(goal.target) focus sessions")
             } else {
