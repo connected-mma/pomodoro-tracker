@@ -19,6 +19,22 @@ struct SettingsView: View {
             Divider()
             Toggle("Auto-start next phase", isOn: $settings.autoStartNext)
             Toggle("Play sound", isOn: $settings.soundEnabled)
+            if settings.soundEnabled {
+                HStack {
+                    Picker("Chime", selection: $settings.chime) {
+                        ForEach(Chime.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    Button {
+                        SoundPlayer.play(settings.chime, volume: settings.chimeVolume)
+                    } label: { Image(systemName: "play.fill") }
+                    .help("Preview")
+                }
+                HStack {
+                    Text("Volume")
+                    Slider(value: $settings.chimeVolume, in: 0.1...1)
+                }
+            }
+            Toggle("Suggest things to do on breaks", isOn: $settings.showBreakSuggestions)
             Toggle("Show notifications", isOn: $settings.notificationsEnabled)
             Toggle("Show timer in menu bar", isOn: $settings.showInMenuBar)
             Toggle("Click menu bar timer to start/pause", isOn: $settings.menuBarClickToggles)

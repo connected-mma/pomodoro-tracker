@@ -8,6 +8,9 @@ A native macOS Pomodoro timer and tracker (SwiftUI). It runs as a regular app wi
 - Task labels (the last one is pre-filled), history, stats and streaks
 - Daily goal (default 4 sessions, 0 = off) with a progress ring, a visible streak, and a message after each session ("2 down, 2 to go"); reaching the goal gets a special notification and chime
 - Presets: Classic 25/5, Deep work 50/10, Sprint 15/3, or custom durations
+- "+5 min" button (also ⌘E and a menu bar item) to extend a running or paused session; the extra time is saved with the session
+- Choice of 14 system chimes with volume and preview; a different chime when you reach your daily goal
+- A suggestion for what to do on each break (shown in the window and in the notification), never the same one twice in a row
 - Menu bar countdown: click to start/pause, right-click for the menu
 - Global shortcut ⌃⌥P to bring Pomodoro to the front from any app (it does not start the timer)
 - Dock badge countdown, notifications and sound
@@ -37,6 +40,7 @@ Prints a short summary; the full log is in `.build/test.log`. The tests use Swif
 | Settings defaults and persistence, presets | `Tests/PomodoroTests/SettingsTests.swift` |
 | Global hotkey (controller logic and the real Carbon registrar) | `Tests/PomodoroTests/HotKeyTests.swift` |
 | Menu bar click behaviour | `Tests/PomodoroTests/StatusClickTests.swift` |
+| Chimes, break suggestions, extending a session | `Tests/PomodoroTests/Phase3Tests.swift` |
 | Daily goal, completion messages, streak text, goal history, engine goal behaviour | `Tests/PomodoroTests/MotivationTests.swift` |
 
 ### Run tests automatically

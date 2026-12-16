@@ -16,7 +16,9 @@ enum Phase {
     var emoji: String { self == .work ? "🍅" : "☕️" }
 }
 
-typealias NotifyHandler = (_ title: String, _ body: String, _ sound: Bool, _ banner: Bool, _ celebrate: Bool) -> Void
+typealias NotifyHandler = (_ title: String, _ body: String, _ banner: Bool) -> Void
+typealias PlaySoundHandler = (_ chime: Chime, _ volume: Double) -> Void
+typealias BreakSuggester = (_ phase: Phase, _ previous: String?) -> String
 
 @MainActor
 final class TimerEngine: ObservableObject {
@@ -26,12 +28,17 @@ final class TimerEngine: ObservableObject {
     @Published private(set) var completedWork = 0
     @Published var task = ""
     @Published private(set) var lastCompletion: CompletionMessage?
+    @Published private(set) var breakSuggestion: String?
+    @Published private(set) var extraTime: TimeInterval = 0
 
     private let settings: Settings
     private let store: Store
     private let now: () -> Date
     private let calendar: Calendar
     private let notify: NotifyHandler
+    private let playSound: PlaySoundHandler
+    private let suggestBreak: BreakSuggester
+    private var lastSuggestion: String?
     private let setDockBadge: (String?) -> Void
     private var currentBadge: String?
     private var endDate: Date?
@@ -43,13 +50,17 @@ final class TimerEngine: ObservableObject {
          store: Store,
          now: @escaping () -> Date = Date.init,
          calendar: Calendar = .current,
-         notify: @escaping NotifyHandler = { Notifier.shared.notify(title: $0, body: $1, sound: $2, banner: $3, celebrate: $4) },
+         notify: @escaping NotifyHandler = { Notifier.shared.notify(title: $0, body: $1, banner: $2) },
+         playSound: @escaping PlaySoundHandler = { chime, volume in MainActor.assumeIsolated { SoundPlayer.play(chime, volume: volume) } },
+         suggestBreak: @escaping BreakSuggester = { BreakSuggestions.suggestion(for: $0, previous: $1) },
          setDockBadge: @escaping (String?) -> Void = { label in MainActor.assumeIsolated { NSApplication.shared.dockTile.badgeLabel = label } }) {
         self.settings = settings
         self.store = store
         self.now = now
         self.calendar = calendar
         self.notify = notify
+        self.playSound = playSound
+        self.suggestBreak = suggestBreak
         self.setDockBadge = setDockBadge
         self.task = store.recentTasks.first ?? ""
         self.remaining = TimeInterval(settings.workMinutes * 60)
@@ -58,7 +69,11 @@ final class TimerEngine: ObservableObject {
         }
     }
 
-    var total: TimeInterval { duration(for: phase) }
+    static let extensionStep: TimeInterval = 5 * 60
+    static let maxSessionLength: TimeInterval = 4 * 60 * 60
+
+    var total: TimeInterval { duration(for: phase) + extraTime }
+    var canExtend: Bool { hasStarted && total + Self.extensionStep <= Self.maxSessionLength }
     var progress: Double { total > 0 ? 1 - remaining / total : 0 }
     var hasStarted: Bool { phaseStart != nil }
 
@@ -84,6 +99,16 @@ final class TimerEngine: ObservableObject {
 
     func toggle() { isRunning ? pause() : start() }
 
+    /// "Just five more minutes": lengthens the current session, whether it is running or paused.
+    func extend() {
+        guard canExtend else { return }
+        updateRemaining()
+        extraTime += Self.extensionStep
+        remaining += Self.extensionStep
+        if isRunning { endDate = endDate?.addingTimeInterval(Self.extensionStep) }
+        updateDock()
+    }
+
     func start() {
         guard !isRunning else { return }
         if phase == .work { lastCompletion = nil }
@@ -104,6 +129,7 @@ final class TimerEngine: ObservableObject {
 
     func reset() {
         lastCompletion = nil
+        extraTime = 0
         isRunning = false
         endDate = nil
         phaseStart = nil
@@ -172,15 +198,20 @@ final class TimerEngine: ObservableObject {
         advance(autoStart: settings.autoStartNext, workCompleted: true)
 
         let title: String
-        let body: String
+        var body: String
         if finishedPhase == .work, let message {
             title = message.reachedGoalNow ? "Daily goal reached 🎉" : "Focus session complete"
             body = "\(message.text) Time for a \(phase == .longBreak ? "long" : "short") break."
+            if let suggestion = breakSuggestion { body += " \(suggestion)" }
         } else {
             title = "Break is over"
             body = "Ready for the next focus session?"
         }
-        notify(title, body, settings.soundEnabled, settings.notificationsEnabled, message?.reachedGoalNow ?? false)
+        notify(title, body, settings.notificationsEnabled)
+        if settings.soundEnabled {
+            let celebrate = message?.reachedGoalNow ?? false
+            playSound(celebrate ? Chime.celebration(avoiding: settings.chime) : settings.chime, settings.chimeVolume)
+        }
     }
 
     private func advance(autoStart: Bool, workCompleted: Bool) {
@@ -197,6 +228,14 @@ final class TimerEngine: ObservableObject {
             }
         } else {
             phase = .work
+        }
+        extraTime = 0
+        if phase != .work && settings.showBreakSuggestions {
+            let suggestion = suggestBreak(phase, lastSuggestion)
+            lastSuggestion = suggestion
+            breakSuggestion = suggestion
+        } else {
+            breakSuggestion = nil
         }
         remaining = duration(for: phase)
         updateDock()
