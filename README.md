@@ -1,0 +1,46 @@
+# Pomodoro Tracker
+
+A native macOS Pomodoro timer and tracker (SwiftUI). It runs as a regular app with a Dock icon, a live countdown in the menu bar, task labels, history and stats.
+
+## Build and install
+
+```
+./build.sh                          # builds Pomodoro.app
+cp -R Pomodoro.app /Applications/   # optional: install
+```
+
+Requires macOS 14+ and the Swift toolchain (Xcode or Command Line Tools). Full Xcode is not required.
+
+## Tests
+
+```
+./test.sh
+```
+
+Prints a short summary; the full log is in `.build/test.log`. The tests use Swift Testing and never wait in real time (the timer engine takes an injectable clock, notifier and Dock badge).
+
+| Area | File |
+| --- | --- |
+| Timer engine (phases, pause/resume, reset/skip, cycle, notifications, Dock badge) | `Tests/PomodoroTests/TimerEngineTests.swift` |
+| Stats, streaks, chart data, duration formatting | `Tests/PomodoroTests/StatsTests.swift` |
+| Session persistence and recent tasks | `Tests/PomodoroTests/StoreTests.swift` |
+| Settings defaults and persistence | `Tests/PomodoroTests/SettingsTests.swift` |
+
+### Run tests automatically
+
+- **Before every commit:** a pre-commit hook runs `./test.sh`. Enable it once per clone with `git config core.hooksPath .githooks`.
+- **On GitHub:** `.github/workflows/test.yml` runs the tests and builds the app on every push to `main` and every pull request.
+
+## Workflow
+
+Each phase of work happens on its own branch, ships with its own tests, and is merged through a pull request once the tests pass.
+
+1. Branch from `main`: `git checkout -b phase-N-name`
+2. Write or update tests alongside the change
+3. `./test.sh` must pass (the commit hook enforces this)
+4. Open a PR; CI must be green before merging
+
+## Notes
+
+- SwiftUI's `@State` and `MenuBarExtra` don't work reliably with the Command Line Tools toolchain / this macOS version, so the UI uses `@StateObject` and an AppKit `NSStatusItem` instead.
+- `skippedWorkCurrentlyCountsTowardLongBreak` in the engine tests documents current behaviour that is planned to change.

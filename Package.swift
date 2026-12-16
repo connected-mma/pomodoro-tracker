@@ -5,6 +5,7 @@ let package = Package(
     name: "Pomodoro",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "Pomodoro", path: "Sources/Pomodoro")
+        .executableTarget(name: "Pomodoro", path: "Sources/Pomodoro"),
+        .testTarget(name: "PomodoroTests", dependencies: ["Pomodoro"], path: "Tests/PomodoroTests")
     ]
 )

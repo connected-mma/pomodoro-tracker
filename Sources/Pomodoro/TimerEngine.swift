@@ -16,6 +16,8 @@ enum Phase {
     var emoji: String { self == .work ? "🍅" : "☕️" }
 }
 
+typealias NotifyHandler = (_ title: String, _ body: String, _ sound: Bool, _ banner: Bool) -> Void
+
 @MainActor
 final class TimerEngine: ObservableObject {
     @Published private(set) var phase: Phase = .work
@@ -26,14 +28,25 @@ final class TimerEngine: ObservableObject {
 
     private let settings: Settings
     private let store: Store
+    private let now: () -> Date
+    private let notify: NotifyHandler
+    private let setDockBadge: (String?) -> Void
+    private var currentBadge: String?
     private var endDate: Date?
     private var phaseStart: Date?
     private var ticker: Timer?
     private var cancellable: AnyCancellable?
 
-    init(settings: Settings, store: Store) {
+    init(settings: Settings,
+         store: Store,
+         now: @escaping () -> Date = Date.init,
+         notify: @escaping NotifyHandler = { Notifier.shared.notify(title: $0, body: $1, sound: $2, banner: $3) },
+         setDockBadge: @escaping (String?) -> Void = { label in MainActor.assumeIsolated { NSApplication.shared.dockTile.badgeLabel = label } }) {
         self.settings = settings
         self.store = store
+        self.now = now
+        self.notify = notify
+        self.setDockBadge = setDockBadge
         self.remaining = TimeInterval(settings.workMinutes * 60)
         cancellable = settings.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { self?.settingsChanged() }
@@ -68,9 +81,9 @@ final class TimerEngine: ObservableObject {
 
     func start() {
         guard !isRunning else { return }
-        let now = Date()
-        if phaseStart == nil { phaseStart = now }
-        endDate = now.addingTimeInterval(remaining)
+        let start = now()
+        if phaseStart == nil { phaseStart = start }
+        endDate = start.addingTimeInterval(remaining)
         isRunning = true
         startTicker()
     }
@@ -119,18 +132,19 @@ final class TimerEngine: ObservableObject {
     }
 
     private func updateRemaining() {
-        if let endDate { remaining = max(0, endDate.timeIntervalSinceNow) }
+        if let endDate { remaining = max(0, endDate.timeIntervalSince(now())) }
         updateDock()
     }
 
     private func updateDock() {
         let label: String? = hasStarted ? format(remaining) : nil
-        if NSApplication.shared.dockTile.badgeLabel != label {
-            NSApplication.shared.dockTile.badgeLabel = label
+        if currentBadge != label {
+            currentBadge = label
+            setDockBadge(label)
         }
     }
 
-    private func tick() {
+    func tick() {
         updateRemaining()
         if remaining <= 0 { finish() }
     }
@@ -142,8 +156,7 @@ final class TimerEngine: ObservableObject {
 
         let title = finishedPhase == .work ? "Focus session complete" : "Break is over"
         let body = finishedPhase == .work ? "Time for a \(phase == .longBreak ? "long" : "short") break." : "Ready for the next focus session?"
-        Notifier.shared.notify(title: title, body: body,
-                               sound: settings.soundEnabled, banner: settings.notificationsEnabled)
+        notify(title, body, settings.soundEnabled, settings.notificationsEnabled)
     }
 
     private func advance(autoStart: Bool) {

@@ -2,7 +2,7 @@ import Foundation
 import ServiceManagement
 
 final class Settings: ObservableObject {
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     @Published var workMinutes: Int { didSet { defaults.set(workMinutes, forKey: "workMinutes") } }
     @Published var shortBreakMinutes: Int { didSet { defaults.set(shortBreakMinutes, forKey: "shortBreakMinutes") } }
@@ -24,13 +24,14 @@ final class Settings: ObservableObject {
         }
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         func int(_ key: String, _ fallback: Int) -> Int {
-            let value = UserDefaults.standard.integer(forKey: key)
+            let value = defaults.integer(forKey: key)
             return value > 0 ? value : fallback
         }
         func bool(_ key: String, _ fallback: Bool) -> Bool {
-            UserDefaults.standard.object(forKey: key) as? Bool ?? fallback
+            defaults.object(forKey: key) as? Bool ?? fallback
         }
         workMinutes = int("workMinutes", 25)
         shortBreakMinutes = int("shortBreakMinutes", 5)
