@@ -26,6 +26,7 @@ final class Settings: ObservableObject {
     @Published var autoStartNext: Bool { didSet { defaults.set(autoStartNext, forKey: "autoStartNext") } }
     @Published var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: "soundEnabled") } }
     @Published var notificationsEnabled: Bool { didSet { defaults.set(notificationsEnabled, forKey: "notificationsEnabled") } }
+    @Published var dailyGoal: Int { didSet { defaults.set(dailyGoal, forKey: "dailyGoal") } }
     @Published var hotkeyEnabled: Bool { didSet { defaults.set(hotkeyEnabled, forKey: "hotkeyEnabled") } }
     @Published var menuBarClickToggles: Bool { didSet { defaults.set(menuBarClickToggles, forKey: "menuBarClickToggles") } }
     @Published var showInMenuBar: Bool { didSet { defaults.set(showInMenuBar, forKey: "showInMenuBar") } }
@@ -57,6 +58,7 @@ final class Settings: ObservableObject {
         autoStartNext = bool("autoStartNext", false)
         soundEnabled = bool("soundEnabled", true)
         notificationsEnabled = bool("notificationsEnabled", true)
+        dailyGoal = min(20, max(0, defaults.object(forKey: "dailyGoal") as? Int ?? 4))
         hotkeyEnabled = bool("hotkeyEnabled", true)
         menuBarClickToggles = bool("menuBarClickToggles", true)
         showInMenuBar = bool("showInMenuBar", true)

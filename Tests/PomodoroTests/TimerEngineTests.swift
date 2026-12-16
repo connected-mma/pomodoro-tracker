@@ -7,6 +7,7 @@ struct Notification: Equatable {
     let body: String
     let sound: Bool
     let banner: Bool
+    var celebrate = false
 }
 
 /// Bundles an engine with its fake clock, store, settings and recorded side effects.
@@ -31,7 +32,8 @@ final class Harness {
             settings: settings,
             store: store,
             now: { clock.now },
-            notify: { notified?(Notification(title: $0, body: $1, sound: $2, banner: $3)) },
+            calendar: TestDates.calendar,
+            notify: { notified?(Notification(title: $0, body: $1, sound: $2, banner: $3, celebrate: $4)) },
             setDockBadge: { badged?($0) })
         notified = { [unowned self] in self.notifications.append($0) }
         badged = { [unowned self] in self.badges.append($0) }
@@ -188,7 +190,7 @@ struct TimerEngineFinishTests {
         let h = Harness()
         h.completeWorkSession()
         #expect(h.notifications == [
-            Notification(title: "Focus session complete", body: "Time for a short break.", sound: true, banner: true)
+            Notification(title: "Focus session complete", body: "1 down, 3 to go. Time for a short break.", sound: true, banner: true)
         ])
     }
 
@@ -224,7 +226,7 @@ struct TimerEngineFinishTests {
         #expect(h.engine.remaining == 15 * 60)
         #expect(h.engine.completedWork == 4)
         #expect(h.engine.positionInCycle == 0)
-        #expect(h.notifications.last?.body == "Time for a long break.")
+        #expect(h.notifications.last?.body.hasSuffix("Time for a long break.") == true)
     }
 
     @Test func longBreakFrequencyIsConfigurable() {
@@ -528,7 +530,7 @@ struct TimerEngineTaskPrefillTests {
         store.add(makeSession("Latest", start: TestDates.now))
         let (settings, _, _) = makeSettings()
         let engine = TimerEngine(settings: settings, store: Store(url: url), now: { TestDates.now },
-                                 notify: { _, _, _, _ in }, setDockBadge: { _ in })
+                                 notify: { _, _, _, _, _ in }, setDockBadge: { _ in })
         #expect(engine.task == "Latest")
     }
 
@@ -539,7 +541,7 @@ struct TimerEngineTaskPrefillTests {
         store.add(makeSession("", start: TestDates.now))
         let (settings, _, _) = makeSettings()
         let engine = TimerEngine(settings: settings, store: Store(url: url), now: { TestDates.now },
-                                 notify: { _, _, _, _ in }, setDockBadge: { _ in })
+                                 notify: { _, _, _, _, _ in }, setDockBadge: { _ in })
         #expect(engine.task == "Real task")
     }
 

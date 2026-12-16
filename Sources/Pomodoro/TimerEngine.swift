@@ -16,7 +16,7 @@ enum Phase {
     var emoji: String { self == .work ? "🍅" : "☕️" }
 }
 
-typealias NotifyHandler = (_ title: String, _ body: String, _ sound: Bool, _ banner: Bool) -> Void
+typealias NotifyHandler = (_ title: String, _ body: String, _ sound: Bool, _ banner: Bool, _ celebrate: Bool) -> Void
 
 @MainActor
 final class TimerEngine: ObservableObject {
@@ -25,10 +25,12 @@ final class TimerEngine: ObservableObject {
     @Published private(set) var isRunning = false
     @Published private(set) var completedWork = 0
     @Published var task = ""
+    @Published private(set) var lastCompletion: CompletionMessage?
 
     private let settings: Settings
     private let store: Store
     private let now: () -> Date
+    private let calendar: Calendar
     private let notify: NotifyHandler
     private let setDockBadge: (String?) -> Void
     private var currentBadge: String?
@@ -40,11 +42,13 @@ final class TimerEngine: ObservableObject {
     init(settings: Settings,
          store: Store,
          now: @escaping () -> Date = Date.init,
-         notify: @escaping NotifyHandler = { Notifier.shared.notify(title: $0, body: $1, sound: $2, banner: $3) },
+         calendar: Calendar = .current,
+         notify: @escaping NotifyHandler = { Notifier.shared.notify(title: $0, body: $1, sound: $2, banner: $3, celebrate: $4) },
          setDockBadge: @escaping (String?) -> Void = { label in MainActor.assumeIsolated { NSApplication.shared.dockTile.badgeLabel = label } }) {
         self.settings = settings
         self.store = store
         self.now = now
+        self.calendar = calendar
         self.notify = notify
         self.setDockBadge = setDockBadge
         self.task = store.recentTasks.first ?? ""
@@ -82,6 +86,7 @@ final class TimerEngine: ObservableObject {
 
     func start() {
         guard !isRunning else { return }
+        if phase == .work { lastCompletion = nil }
         let start = now()
         if phaseStart == nil { phaseStart = start }
         endDate = start.addingTimeInterval(remaining)
@@ -98,6 +103,7 @@ final class TimerEngine: ObservableObject {
     }
 
     func reset() {
+        lastCompletion = nil
         isRunning = false
         endDate = nil
         phaseStart = nil
@@ -107,6 +113,7 @@ final class TimerEngine: ObservableObject {
     }
 
     func skip() {
+        lastCompletion = nil
         updateRemaining()
         recordIfNeeded(completed: false)
         advance(autoStart: false, workCompleted: false)
@@ -148,14 +155,32 @@ final class TimerEngine: ObservableObject {
         if remaining <= 0 { finish() }
     }
 
+    var completedToday: Int {
+        Stats(sessions: store.sessions, calendar: calendar, now: now()).todayCount
+    }
+
     private func finish() {
         let finishedPhase = phase
         recordIfNeeded(completed: true)
+
+        var message: CompletionMessage?
+        if finishedPhase == .work {
+            message = CompletionMessage.make(completedToday: completedToday, target: settings.dailyGoal)
+            lastCompletion = message
+        }
+
         advance(autoStart: settings.autoStartNext, workCompleted: true)
 
-        let title = finishedPhase == .work ? "Focus session complete" : "Break is over"
-        let body = finishedPhase == .work ? "Time for a \(phase == .longBreak ? "long" : "short") break." : "Ready for the next focus session?"
-        notify(title, body, settings.soundEnabled, settings.notificationsEnabled)
+        let title: String
+        let body: String
+        if finishedPhase == .work, let message {
+            title = message.reachedGoalNow ? "Daily goal reached 🎉" : "Focus session complete"
+            body = "\(message.text) Time for a \(phase == .longBreak ? "long" : "short") break."
+        } else {
+            title = "Break is over"
+            body = "Ready for the next focus session?"
+        }
+        notify(title, body, settings.soundEnabled, settings.notificationsEnabled, message?.reachedGoalNow ?? false)
     }
 
     private func advance(autoStart: Bool, workCompleted: Bool) {
